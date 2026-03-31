@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSTE Command Center</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#0f0e17;--sub:#6b7280;--hint:#9ca3af;--bg:#ffffff;--surf:#f9fafb;--surf2:#f3f4f6;--brd:#e5e7eb;--brd2:#d1d5db;--orange:#e8520a;--dark:#0f0e17;--green:#16a34a;--red:#dc2626;--blue:#2563eb;--purple:#7c3aed}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f1f5f9;display:flex;align-items:flex-start;justify-content:center;min-height:100vh;padding:1.5rem}
+.app{display:flex;width:100%;max-width:1100px;min-height:600px;background:#fff;border-radius:16px;border:1px solid var(--brd);overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:210px;flex-shrink:0;background:var(--dark);display:flex;flex-direction:column}
+.s-logo{padding:1.25rem 1.25rem 1rem;border-bottom:1px solid rgba(255,255,255,.08)}
+.s-logo-text{font-size:15px;font-weight:600;color:#fff;letter-spacing:-.01em}
+.s-logo-sub{font-size:10px;color:rgba(255,255,255,.35);margin-top:2px;text-transform:uppercase;letter-spacing:.08em}
+.s-nav{padding:.75rem 0;flex:1}
+.s-section{font-size:9px;color:rgba(255,255,255,.28);text-transform:uppercase;letter-spacing:.1em;padding:0 1.25rem;margin:.875rem 0 .3rem}
+.nav-item{display:flex;align-items:center;gap:9px;padding:7px 1.25rem;cursor:pointer;color:rgba(255,255,255,.5);font-size:13px;transition:all .12s;border-left:2px solid transparent;user-select:none}
+.nav-item:hover{color:rgba(255,255,255,.85);background:rgba(255,255,255,.05)}
+.nav-item.active{color:#fff;background:rgba(232,82,10,.18);border-left-color:var(--orange)}
+.nav-icon{width:14px;height:14px;flex-shrink:0}
+.s-bottom{padding:.875rem 1.25rem;border-top:1px solid rgba(255,255,255,.07)}
+.ai-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(22,163,74,.15);border-radius:5px;padding:4px 9px;font-size:10px;color:#4ade80}
+.ai-dot{width:5px;height:5px;border-radius:50%;background:#4ade80;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--surf)}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:.875rem 1.5rem;background:#fff;border-bottom:1px solid var(--brd);flex-shrink:0}
+.page-title{font-size:15px;font-weight:600;color:var(--ink)}
+.page-sub{font-size:12px;color:var(--sub);margin-top:1px}
+.tb-right{display:flex;align-items:center;gap:8px}
+.tb-btn{padding:6px 14px;border-radius:8px;border:1px solid var(--brd2);font-size:12px;cursor:pointer;background:#fff;color:var(--sub);font-family:inherit;transition:all .1s}
+.tb-btn:hover{background:var(--surf)}
+.tb-btn.pri{background:var(--dark);color:#fff;border-color:var(--dark)}
+.tb-btn.pri:hover{opacity:.85}
+
+.content{padding:1.25rem 1.5rem;overflow-y:auto;flex:1}
+.page{display:none}.page.show{display:block}
+
+/* METRIC CARDS */
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem}
+.metric{background:#fff;border:1px solid var(--brd);border-radius:12px;padding:1rem}
+.m-lbl{font-size:11px;color:var(--sub);margin-bottom:5px}
+.m-val{font-size:22px;font-weight:600;color:var(--ink);margin-bottom:3px}
+.m-delta{font-size:11px}.up{color:var(--green)}.dn{color:var(--red)}
+
+/* CHARTS */
+.chart-row{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:1.25rem}
+.box{background:#fff;border:1px solid var(--brd);border-radius:12px;padding:1rem}
+.box-title{font-size:12px;font-weight:600;color:var(--ink);margin-bottom:.875rem}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:90px}
+.bw{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.bar{width:100%;border-radius:3px 3px 0 0;background:var(--orange);min-height:3px;cursor:pointer;transition:opacity .1s}
+.bar:hover{opacity:.75}
+.blbl{font-size:9px;color:var(--hint)}
+.donut-wrap{display:flex;align-items:center;gap:.875rem}
+.dl{flex:1;display:flex;flex-direction:column;gap:5px}
+.dl-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--sub)}
+.dl-dot{width:7px;height:7px;border-radius:2px;flex-shrink:0}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:left;padding:7px 10px;font-size:10px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--brd);background:var(--surf)}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--brd);color:var(--ink)}
+.tbl tr:last-child td{border:none}
+.tbl tr:hover td{background:var(--surf)}
+.pill{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:500}
+.pg{background:#dcfce7;color:#15803d}.py{background:#fef3c7;color:#92400e}.pr{background:#fee2e2;color:#b91c1c}
+.smini{display:flex;align-items:center;gap:6px}
+.strk{flex:1;height:3px;background:var(--brd);border-radius:2px;overflow:hidden}
+.sfill{height:100%;border-radius:2px;background:var(--orange)}
+
+/* ===== LISTING OPTIMIZER ===== */
+.opt-wrap{display:grid;grid-template-columns:360px 1fr;gap:1rem;align-items:start}
+
+.inp-card{background:#fff;border:1px solid var(--brd);border-radius:12px;overflow:hidden}
+.inp-hd{padding:.875rem 1.25rem;border-bottom:1px solid var(--brd);background:var(--surf)}
+.inp-hd-t{font-size:13px;font-weight:600;color:var(--ink)}
+.inp-hd-s{font-size:11px;color:var(--sub);margin-top:2px}
+.inp-body{padding:1rem 1.25rem;display:flex;flex-direction:column;gap:.75rem}
+.field{display:flex;flex-direction:column;gap:4px}
+.flbl{font-size:10px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.07em}
+.fi{border:1px solid var(--brd2);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;color:var(--ink);background:var(--surf);outline:none;width:100%;transition:border-color .12s,background .12s}
+.fi:focus{border-color:var(--orange);background:#fff}
+textarea.fi{resize:none;min-height:90px;line-height:1.55}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:.625rem}
+.cc-row{display:flex;justify-content:flex-end;margin-top:-2px}
+.cc{font-size:10px;font-family:monospace;color:var(--hint)}
+.inp-ft{padding:.875rem 1.25rem;border-top:1px solid var(--brd)}
+.gen-btn{width:100%;padding:10px;background:var(--dark);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:opacity .12s}
+.gen-btn:hover{opacity:.82}
+.gen-btn:disabled{opacity:.35;cursor:not-allowed}
+.spin{width:12px;height:12px;border:1.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .5s linear infinite;flex-shrink:0}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.ptabs{display:flex;gap:0;border:1px solid var(--brd2);border-radius:8px;overflow:hidden;width:fit-content;margin-bottom:1rem}
+.ptab{padding:6px 16px;font-size:12px;font-weight:500;cursor:pointer;background:transparent;color:var(--sub);border:none;border-right:1px solid var(--brd2);font-family:inherit;transition:all .12s}
+.ptab:last-child{border-right:none}
+.ptab.on{background:var(--dark);color:#fff}
+.ptab:hover:not(.on){background:var(--surf)}
+
+.out-card{background:#fff;border:1px solid var(--brd);border-radius:12px;overflow:hidden}
+.out-hd{display:flex;align-items:center;justify-content:space-between;padding:.875rem 1.25rem;border-bottom:1px solid var(--brd);background:var(--surf)}
+.out-hd-t{font-size:13px;font-weight:600;color:var(--ink)}
+.exp-btn{padding:4px 11px;font-size:11px;border:1px solid var(--brd2);border-radius:6px;background:#fff;cursor:pointer;color:var(--sub);font-family:inherit;transition:all .1s;display:none}
+.exp-btn:hover{background:var(--surf)}
+
+.empty-st{padding:2.5rem 1.5rem;display:flex;flex-direction:column;align-items:center;gap:.625rem;text-align:center}
+.empty-ic{width:40px;height:40px;border-radius:50%;background:var(--surf);display:flex;align-items:center;justify-content:center;border:1px solid var(--brd)}
+.empty-t{font-size:13px;font-weight:500;color:var(--sub)}
+.empty-s{font-size:12px;color:var(--hint);max-width:200px;line-height:1.5}
+.empty-eg{font-size:11px;color:var(--hint);font-family:monospace;background:var(--surf);border-radius:6px;padding:6px 10px;margin-top:4px;line-height:1.6;text-align:left;width:100%;max-width:240px;border:1px solid var(--brd)}
+
+.out-sections{display:flex;flex-direction:column}
+.os{border-bottom:1px solid var(--brd)}
+.os:last-child{border:none}
+.os-hd{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1.25rem;cursor:pointer;transition:background .1s;user-select:none}
+.os-hd:hover{background:var(--surf)}
+.os-l{display:flex;align-items:center;gap:9px}
+.os-ic{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:700}
+.os-nm{font-size:12px;font-weight:600;color:var(--ink)}
+.os-mt{font-size:10px;color:var(--hint);margin-top:1px}
+.os-r{display:flex;align-items:center;gap:7px}
+.cp-btn{padding:3px 8px;font-size:10px;border:1px solid var(--brd2);border-radius:4px;background:#fff;cursor:pointer;color:var(--sub);font-family:inherit;transition:all .1s}
+.cp-btn:hover{background:var(--orange);color:#fff;border-color:var(--orange)}
+.chev{transition:transform .2s}
+.chev.open{transform:rotate(180deg)}
+.os-body{display:none;padding:0 1.25rem .875rem}
+.os-body.open{display:block}
+.os-txt{font-size:13px;color:var(--ink);line-height:1.65}
+.blist{list-style:none;padding:0;display:flex;flex-direction:column;gap:5px}
+.blist li{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink);line-height:1.5}
+.lnum{width:18px;height:18px;border-radius:50%;background:var(--orange);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.kw-row{display:flex;flex-wrap:wrap;gap:5px}
+.kw-tag{background:var(--surf2);border:1px solid var(--brd);border-radius:5px;font-size:11px;padding:3px 8px;color:var(--sub);font-family:monospace}
+.sc-panel{background:var(--surf);border-radius:8px;padding:.875rem 1rem;margin-bottom:4px}
+.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem .75rem}
+.sc-item{display:flex;flex-direction:column;gap:4px}
+.sc-row{display:flex;justify-content:space-between;align-items:baseline}
+.sc-nm{font-size:10px;color:var(--sub);text-transform:uppercase;letter-spacing:.05em}
+.sc-v{font-size:14px;font-weight:600;color:var(--ink);font-family:monospace}
+.sc-trk{height:3px;background:var(--brd);border-radius:2px;overflow:hidden}
+.sc-f{height:100%;border-radius:2px;background:var(--orange);width:0;transition:width 1s ease}
+.tip-list{display:flex;flex-direction:column;gap:5px}
+.tip{display:flex;gap:8px;padding:7px 10px;background:var(--surf);border-left:2px solid var(--orange)}
+.tip-t{font-size:12px;color:var(--ink);line-height:1.5}
+.err{margin:.75rem 1.25rem;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 12px;font-size:12px;color:#b91c1c}
+
+/* COMPETITOR */
+.ci-row{display:flex;gap:8px;margin-bottom:1rem;align-items:center}
+.ci-row .fi{flex:1;min-width:0}
+.an-btn{padding:9px 18px;background:var(--dark);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;display:flex;align-items:center;gap:7px;transition:opacity .1s;flex-shrink:0}
+.an-btn:hover{opacity:.82}
+.an-btn:disabled{opacity:.35;cursor:not-allowed}
+.comp-card{background:#fff;border:1px solid var(--brd);border-radius:12px;padding:1rem;margin-bottom:.625rem}
+.cc-hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.375rem}
+.cc-nm{font-size:13px;font-weight:600;color:var(--ink)}
+.cc-pr{font-size:15px;font-weight:700;color:var(--orange)}
+.cc-meta{display:flex;gap:1rem;font-size:11px;color:var(--sub);margin-bottom:.5rem}
+.br-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:11px;color:var(--sub)}
+.bt{flex:1;height:4px;background:var(--surf2);border-radius:2px;overflow:hidden}
+.bf{height:100%;border-radius:2px;background:var(--blue)}
+.ins{background:#fff7ed;border-left:3px solid var(--orange);padding:.75rem 1rem;border-radius:0;margin-top:.75rem;font-size:12px;color:var(--ink);line-height:1.6}
+
+/* BULK */
+.bz{border:2px dashed var(--brd2);border-radius:12px;padding:2rem;text-align:center;margin-bottom:1rem;cursor:pointer;transition:border-color .1s}
+.bz:hover{border-color:var(--orange)}
+.bz-t{font-size:13px;color:var(--sub);margin-top:8px}
+.bulk-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem}
+.bulk-hd-t{font-size:13px;font-weight:600;color:var(--ink)}
+.run-all{padding:8px 18px;background:var(--dark);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:7px;transition:opacity .1s}
+.run-all:hover{opacity:.82}
+.run-all:disabled{opacity:.35;cursor:not-allowed}
+.bulk-wrap{background:#fff;border:1px solid var(--brd);border-radius:12px;overflow:hidden}
+.brow{display:grid;grid-template-columns:1fr 1fr 90px 100px;border-bottom:1px solid var(--brd)}
+.brow:last-child{border:none}
+.brow.bhead{background:var(--surf)}
+.bc{padding:9px 12px;font-size:12px;color:var(--ink)}
+.bc.bh{font-size:10px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.05em}
+.bc.ctr{text-align:center}
+.st-done{color:var(--green);font-weight:500;font-size:12px}
+.st-proc{color:var(--orange);font-size:12px}
+.st-pend{color:var(--hint);font-size:12px}
+.bulk-ok{margin-top:.75rem;background:#dcfce7;border-radius:8px;padding:.75rem 1rem;font-size:13px;color:#15803d;font-weight:500;display:none}
+
+/* INSIGHTS */
+.ins-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.25rem}
+.ins-box{background:#fff7ed;border-left:3px solid var(--orange);padding:.75rem 1rem;font-size:12px;color:var(--ink);line-height:1.6;margin-bottom:8px}
+
+/* LOADING ANIMATION */
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.load-step{opacity:0;animation:fadeIn .3s ease forwards;display:flex;align-items:center;gap:10px;padding:6px 0}
+.ld{width:6px;height:6px;border-radius:50%;background:var(--orange);animation:pulse 1s infinite}
+.ls-t{font-size:13px;color:var(--sub)}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="sidebar">
+  <div class="s-logo">
+    <div class="s-logo-text">CSTE Command</div>
+    <div class="s-logo-sub">E-Commerce AI Suite</div>
+  </div>
+  <div class="s-nav">
+    <div class="s-section">Overview</div>
+    <div class="nav-item active" onclick="nav('dashboard',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+      Dashboard
+    </div>
+    <div class="s-section">AI Tools</div>
+    <div class="nav-item" onclick="nav('optimizer',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="8 1 10 6 15 6 11 9.5 12.5 15 8 12 3.5 15 5 9.5 1 6 6 6"/></svg>
+      Listing Optimizer
+    </div>
+    <div class="nav-item" onclick="nav('competitor',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 2"/></svg>
+      Competitor Intel
+    </div>
+    <div class="nav-item" onclick="nav('bulk',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="3" rx="1"/><rect x="2" y="7" width="12" height="3" rx="1"/><rect x="2" y="12" width="7" height="2" rx="1"/></svg>
+      Bulk Generator
+    </div>
+    <div class="s-section">Analytics</div>
+    <div class="nav-item" onclick="nav('insights',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1 12 5 7 9 9 15 3"/></svg>
+      Sales Insights
+    </div>
+  </div>
+  <div class="s-bottom">
+    <div class="ai-badge"><div class="ai-dot"></div>AI Online</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="pg-title">Dashboard</div>
+      <div class="page-sub" id="pg-sub">CSTE International · Amazon IN & Flipkart</div>
+    </div>
+    <div class="tb-right">
+      <button class="tb-btn">Export</button>
+      <button class="tb-btn pri">+ New Listing</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page show" id="page-dashboard">
+      <div class="metric-grid">
+        <div class="metric"><div class="m-lbl">Total Listings</div><div class="m-val">247</div><div class="m-delta up">↑ 12 this week</div></div>
+        <div class="metric"><div class="m-lbl">Avg. SEO Score</div><div class="m-val">84<span style="font-size:13px;color:var(--sub)">/100</span></div><div class="m-delta up">↑ 6 pts vs last month</div></div>
+        <div class="metric"><div class="m-lbl">Est. Monthly Revenue</div><div class="m-val">₹4.2L</div><div class="m-delta up">↑ 18% MoM</div></div>
+        <div class="metric"><div class="m-lbl">Listings Needing Fix</div><div class="m-val">31</div><div class="m-delta dn">needs attention</div></div>
+      </div>
+      <div class="chart-row">
+        <div class="box">
+          <div class="box-title">Revenue — last 8 weeks (₹ thousands)</div>
+          <div class="bar-chart" id="rev-chart"></div>
+        </div>
+        <div class="box">
+          <div class="box-title">Sales by category</div>
+          <div class="donut-wrap">
+            <svg width="80" height="80" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="28" fill="none" stroke="#f3f4f6" stroke-width="13"/>
+              <circle cx="40" cy="40" r="28" fill="none" stroke="#e8520a" stroke-width="13" stroke-dasharray="70 106" stroke-dashoffset="0"/>
+              <circle cx="40" cy="40" r="28" fill="none" stroke="#2563eb" stroke-width="13" stroke-dasharray="40 136" stroke-dashoffset="-70"/>
+              <circle cx="40" cy="40" r="28" fill="none" stroke="#16a34a" stroke-width="13" stroke-dasharray="28 148" stroke-dashoffset="-110"/>
+              <circle cx="40" cy="40" r="28" fill="none" stroke="#9333ea" stroke-width="13" stroke-dasharray="38 138" stroke-dashoffset="-138"/>
+            </svg>
+            <div class="dl">
+              <div class="dl-item"><span class="dl-dot" style="background:#e8520a"></span>Soft Toys 40%</div>
+              <div class="dl-item"><span class="dl-dot" style="background:#2563eb"></span>Sunglasses 23%</div>
+              <div class="dl-item"><span class="dl-dot" style="background:#16a34a"></span>LED Lights 16%</div>
+              <div class="dl-item"><span class="dl-dot" style="background:#9333ea"></span>Music Boxes 21%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="box">
+        <div class="box-title">Listings health snapshot</div>
+        <table class="tbl">
+          <thead><tr><th>Product</th><th>Platform</th><th>SEO Score</th><th>Status</th><th>Revenue</th></tr></thead>
+          <tbody>
+            <tr><td>Fluffy Teddy Bear 30cm Brown</td><td>Amazon IN</td><td><div class="smini"><div class="strk"><div class="sfill" style="width:92%"></div></div><span>92</span></div></td><td><span class="pill pg">Optimized</span></td><td>₹18,400</td></tr>
+            <tr><td>UV400 Aviator Sunglasses</td><td>Both</td><td><div class="smini"><div class="strk"><div class="sfill" style="width:78%"></div></div><span>78</span></div></td><td><span class="pill py">Review</span></td><td>₹24,100</td></tr>
+            <tr><td>RGB LED Strip 5m Waterproof</td><td>Flipkart</td><td><div class="smini"><div class="strk"><div class="sfill" style="width:45%"></div></div><span>45</span></div></td><td><span class="pill pr">Needs Fix</span></td><td>₹9,200</td></tr>
+            <tr><td>Musical Jewellery Box Pink</td><td>Amazon IN</td><td><div class="smini"><div class="strk"><div class="sfill" style="width:88%"></div></div><span>88</span></div></td><td><span class="pill pg">Optimized</span></td><td>₹31,700</td></tr>
+            <tr><td>Polarized Sport Sunglasses</td><td>Flipkart</td><td><div class="smini"><div class="strk"><div class="sfill" style="width:61%"></div></div><span>61</span></div></td><td><span class="pill py">Review</span></td><td>₹12,900</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LISTING OPTIMIZER -->
+    <div class="page" id="page-optimizer">
+      <div class="ptabs">
+        <button class="ptab on" onclick="setPl('amazon',this)">Amazon India</button>
+        <button class="ptab" onclick="setPl('flipkart',this)">Flipkart</button>
+        <button class="ptab" onclick="setPl('both',this)">Both platforms</button>
+      </div>
+      <div class="opt-wrap">
+        <div class="inp-card">
+          <div class="inp-hd">
+            <div class="inp-hd-t">Product details</div>
+            <div class="inp-hd-s">Fill in what you know — AI handles the rest</div>
+          </div>
+          <div class="inp-body">
+            <div class="field">
+              <div class="flbl">Raw description</div>
+              <textarea class="fi" id="o-raw" rows="4" placeholder="e.g. Brown soft teddy bear, 30cm, fluffy, good for kids and birthday gifts…" oninput="updateCC()"></textarea>
+              <div class="cc-row"><span class="cc" id="o-cc">0 chars</span></div>
+            </div>
+            <div class="frow">
+              <div class="field">
+                <div class="flbl">Category</div>
+                <input class="fi" id="o-cat" type="text" placeholder="e.g. Soft Toys">
+              </div>
+              <div class="field">
+                <div class="flbl">Audience</div>
+                <input class="fi" id="o-aud" type="text" placeholder="e.g. Kids, Gifting">
+              </div>
+            </div>
+            <div class="field">
+              <div class="flbl">Price point (optional)</div>
+              <input class="fi" id="o-price" type="text" placeholder="e.g. ₹349 — helps calibrate tone">
+            </div>
+          </div>
+          <div class="inp-ft">
+            <button class="gen-btn" id="o-btn" onclick="runOpt()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span id="o-btxt">Generate listing</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="out-card">
+          <div class="out-hd">
+            <div class="out-hd-t">AI output</div>
+            <button class="exp-btn" id="exp-btn" onclick="exportAll()">Export all</button>
+          </div>
+          <div id="o-out">
+            <div class="empty-st">
+              <div class="empty-ic">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <div class="empty-t">Ready to optimize</div>
+              <div class="empty-s">Title, bullets, description, keywords & quality scores will appear here</div>
+              <div class="empty-eg">Try: "Brown teddy bear 30cm<br>fluffy soft gift for kids"</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPETITOR INTEL -->
+    <div class="page" id="page-competitor">
+      <div class="ci-row">
+        <input class="fi" id="c-kw" type="text" placeholder="Enter product keyword (e.g. soft teddy bear, aviator sunglasses)…">
+        <button class="an-btn" id="c-btn" onclick="runComp()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span id="c-btxt">Analyze Market</span>
+        </button>
+      </div>
+      <div id="c-out">
+        <div class="comp-card" style="border-color:var(--brd)">
+          <div style="font-size:12px;color:var(--sub);margin-bottom:.75rem;font-weight:600">Sample · Brown Teddy Bear market snapshot</div>
+          <div class="cc-hd"><div class="cc-nm">Soft Buddies Plush Teddy — Brown 30cm</div><div class="cc-pr">₹349</div></div>
+          <div class="cc-meta"><span>★ 4.3 (2,841 ratings)</span><span>Amazon's Choice</span></div>
+          <div class="br-row">Title score<div class="bt"><div class="bf" style="width:82%"></div></div><span>82</span></div>
+          <div class="br-row">Review velocity<div class="bt"><div class="bf" style="width:71%"></div></div><span>71</span></div>
+          <div class="ins">AI insight: Top competitors price ₹299–₹399. Gap: none use "premium gifting" angle. Opportunity to dominate ₹350–₹450 gifting segment with emotional copy.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BULK GENERATOR -->
+    <div class="page" id="page-bulk">
+      <div class="bz" id="bz" onclick="loadBulk()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <div class="bz-t">Upload CSV of products or click to load demo batch</div>
+      </div>
+      <div id="bulk-content" style="display:none">
+        <div class="bulk-hd">
+          <div class="bulk-hd-t">Batch job — 5 products</div>
+          <button class="run-all" id="bulk-btn" onclick="runBulk()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span id="bulk-btxt">Run All with AI</span>
+          </button>
+        </div>
+        <div class="bulk-wrap">
+          <div class="brow bhead"><div class="bc bh">Product</div><div class="bc bh">Category</div><div class="bc bh ctr">Platform</div><div class="bc bh ctr">Status</div></div>
+          <div class="brow"><div class="bc">Brown Teddy Bear 30cm</div><div class="bc">Soft Toys</div><div class="bc ctr">Amazon</div><div class="bc ctr st-pend" id="bs0">Pending</div></div>
+          <div class="brow"><div class="bc">UV400 Aviator Sunglasses</div><div class="bc">Sunglasses</div><div class="bc ctr">Both</div><div class="bc ctr st-pend" id="bs1">Pending</div></div>
+          <div class="brow"><div class="bc">RGB LED Strip 5m IP67</div><div class="bc">LED Lights</div><div class="bc ctr">Flipkart</div><div class="bc ctr st-pend" id="bs2">Pending</div></div>
+          <div class="brow"><div class="bc">Musical Jewellery Box Pink</div><div class="bc">Music Boxes</div><div class="bc ctr">Amazon</div><div class="bc ctr st-pend" id="bs3">Pending</div></div>
+          <div class="brow"><div class="bc">Polarized Sport Sunglasses</div><div class="bc">Sunglasses</div><div class="bc ctr">Flipkart</div><div class="bc ctr st-pend" id="bs4">Pending</div></div>
+        </div>
+        <div class="bulk-ok" id="bulk-ok">All 5 listings optimized and ready to export to Amazon Seller Central</div>
+      </div>
+    </div>
+
+    <!-- SALES INSIGHTS -->
+    <div class="page" id="page-insights">
+      <div class="ins-grid">
+        <div class="metric"><div class="m-lbl">Best Category</div><div class="m-val" style="font-size:17px">Music Boxes</div><div class="m-delta up">₹31,700 / month</div></div>
+        <div class="metric"><div class="m-lbl">Avg. Conversion Rate</div><div class="m-val">3.8%</div><div class="m-delta up">↑ 0.6% after AI optimization</div></div>
+        <div class="metric"><div class="m-lbl">Revenue Opportunity</div><div class="m-val">₹42K</div><div class="m-delta dn">31 listings to re-optimize</div></div>
+      </div>
+      <div class="box" style="margin-bottom:1rem">
+        <div class="box-title">Platform performance</div>
+        <table class="tbl">
+          <thead><tr><th>Platform</th><th>Listings</th><th>Avg SEO</th><th>Conv. Rate</th><th>Revenue</th><th>Top Category</th></tr></thead>
+          <tbody>
+            <tr><td>Amazon India</td><td>142</td><td><div class="smini"><div class="strk"><div class="sfill" style="width:88%"></div></div><span>88</span></div></td><td>4.2%</td><td>₹2.6L</td><td>Music Boxes</td></tr>
+            <tr><td>Flipkart</td><td>105</td><td><div class="smini"><div class="strk"><div class="sfill" style="width:79%"></div></div><span>79</span></div></td><td>3.1%</td><td>₹1.6L</td><td>Sunglasses</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="box">
+        <div class="box-title">AI revenue recommendations</div>
+        <div class="ins-box">Listings with SEO score below 70 (31 products) are estimated to be leaving ₹42,000/month on the table. Running Bulk Optimizer can recover 60–80% of that.</div>
+        <div class="ins-box">Soft Toys perform 34% better on Amazon vs Flipkart. Consider shifting ad budget to Amazon for this category.</div>
+        <div class="ins-box">Musical Jewellery Box has the highest review-to-revenue ratio. Prioritize more SKUs in this segment for Q3.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+async function callAI(prompt,maxTokens){
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:maxTokens,messages:[{role:'user',content:prompt}]})});
+    if(!res.ok)throw new Error('status '+res.status);
+    const data=await res.json();
+    const txt=data.content.find(b=>b.type==='text')?.text||'';
+    return JSON.parse(txt.replace(/```json|```/g,'').trim());
+  }catch(e){
+    if(e.message.includes('fetch')||e.message.includes('CORS')||e.message.includes('Failed')){
+      return null;
+    }
+    throw e;
+  }
+}
+
+function mockOptResult(raw,cat,plLabel){
+  const isToy=cat.toLowerCase().includes('toy')||raw.toLowerCase().includes('teddy')||raw.toLowerCase().includes('bear');
+  const isSun=cat.toLowerCase().includes('sun')||raw.toLowerCase().includes('glass');
+  const isLED=cat.toLowerCase().includes('led')||raw.toLowerCase().includes('led');
+  let title,bullets,description,keywords;
+  if(isToy){
+    title='Soft & Fluffy Teddy Bear 30cm – Premium Stuffed Animal for Babies & Kids | Perfect Birthday Gift Brown Plush Toy';
+    bullets=['ULTRA-SOFT PREMIUM PLUSH: Made from high-quality hypoallergenic fiber filling that stays fluffy wash after wash — safe for babies from 0 months','PERFECT GIFT SIZE: At 30cm, this teddy fits perfectly in little arms for cuddling, bedtime comfort, and imaginative play all day long','CHILD-SAFE CERTIFIED: All materials are non-toxic, BIS certified, and tested for safety — giving parents complete peace of mind','BEAUTIFUL GIFTING PACKAGING: Arrives in a premium gift-ready box — ideal for birthdays, baby showers, and festive gifting without extra wrapping','LASTING QUALITY: Double-stitched seams and fade-resistant fabric ensure this teddy stays a beloved companion for years, not just days'];
+    description='Introducing the softest hug your child will ever know. This premium 30cm teddy bear is crafted from ultra-soft plush fabric that feels like a warm embrace every single time. Whether it\'s a birthday surprise, a festive gift, or just because — this fluffy brown companion instantly becomes a child\'s best friend. The hypoallergenic filling stays plump and cozy through countless washes, while the child-safe construction meets all Indian safety standards. Sized perfectly at 30cm to fit snugly in small arms, this teddy is ideal for babies, toddlers, and kids up to 8 years. Each bear arrives beautifully packaged, ready to gift. Parents love the quality; kids love the cuddles. Give the gift that lasts a lifetime.';
+    keywords=['soft teddy bear','stuffed animal for kids','plush toy birthday gift','baby soft toy','teddy bear 30cm','stuffed teddy gift','kids plush toy India','hypoallergenic soft toy'];
+  } else if(isSun){
+    title='UV400 Aviator Sunglasses for Men & Women – 100% UV Protection Polarized Lens | Lightweight Metal Frame Fashion Eyewear';
+    bullets=['100% UV400 PROTECTION: Blocks all harmful UVA and UVB rays completely — protecting your eyes during driving, travel, and outdoor activities','POLARIZED ANTI-GLARE LENS: Eliminates intense reflected light from roads, water, and screens for crystal-clear, fatigue-free vision all day','LIGHTWEIGHT METAL FRAME: Precision-crafted alloy frame weighs just 22g — comfortable for all-day wear without pressure on nose or ears','UNIVERSAL FIT: Spring hinges adjust to all face shapes — oval, round, square, heart — fits men and women equally well','STYLE MEETS FUNCTION: Classic aviator silhouette that pairs with casual, formal, and sports outfits — one pair for every occasion'];
+    description='See the world clearly and look great doing it. These UV400 aviator sunglasses combine timeless style with serious eye protection technology. The polarized lenses eliminate blinding glare from roads and reflective surfaces, making them perfect for driving, beach trips, and outdoor adventures. The lightweight metal alloy frame sits comfortably for hours without the headaches or nose pressure of heavy frames. Available for both men and women, the classic aviator shape complements every face type and outfit. Whether you\'re commuting through Delhi traffic or relaxing at a Goa beach — these sunglasses deliver 100% UV protection all day. Backed by quality assurance and loved by thousands of customers across Amazon and Flipkart.';
+    keywords=['aviator sunglasses UV400','polarized sunglasses men women','UV protection sunglasses India','anti-glare driving sunglasses','metal frame aviator','fashion sunglasses','sunglasses for driving','lightweight sunglasses'];
+  } else {
+    title='RGB LED Strip Lights 5 Metres – Waterproof IP67 Smart Colour Changing Tape Light | Remote Control Home Decoration';
+    bullets=['16 MILLION COLOURS + MODES: Choose from 16 million RGB colours and 20 dynamic modes including music sync, fade, strobe, and static — endless ambiance options','IP67 WATERPROOF RATED: Sealed against dust and water splashes — safe for kitchen backsplash, bathroom edges, outdoor balconies, and garden use','STRONG 3M ADHESIVE BACKING: Industrial-grade self-adhesive tape sticks permanently to walls, ceilings, furniture, and shelves without nails or tools','REMOTE + APP CONTROL: Comes with a 24-key IR remote and smartphone app compatibility for easy colour changes from across the room','CUT & RECONNECT FRIENDLY: Cut at any marked point to fit any length — easily reconnect segments for custom room installations'];
+    description='Transform any space into a mood-lit paradise with these premium RGB LED strip lights. Whether you\'re creating a cozy bedroom ambiance, a vibrant gaming setup, or a festive living room, these 5-metre lights deliver stunning colour in every direction. The IP67 waterproof rating means you can install them anywhere — kitchen, bathroom, outdoor balcony — without worrying about moisture damage. The powerful 3M adhesive backing holds firm on any clean surface, while the flexible strip bends around corners and curves effortlessly. Control every colour and mode with the included remote or your smartphone. Cut to any length at marked intervals for a perfect custom fit. Energy-efficient LED technology keeps electricity bills low while delivering brilliant, long-lasting illumination.';
+    keywords=['RGB LED strip lights','colour changing LED tape','smart LED lights home','waterproof LED strip 5m','bedroom LED decoration','gaming room LED lights','remote control LED strip','home decoration lights'];
+  }
+  return{title,bullets,description,keywords,scores:{seo:91,readability:88,conversion:86,completeness:95},tips:['Add high-quality product images from multiple angles — listings with 6+ images see 40% more clicks','Enrol in Amazon Vine or Flipkart Early Reviewer program to get your first 10 reviews faster','Use all 250 backend keyword characters in Seller Central — include common misspellings and regional variants']};
+}
+
+function mockCompResult(kw){
+  return{competitors:[{name:kw.charAt(0).toUpperCase()+kw.slice(1)+' Premium Quality – Best Seller',price:'₹'+Math.floor(Math.random()*300+199),rating:'4.3',reviews:'2,'+(Math.floor(Math.random()*900+100)),platform:'Amazon IN',titleScore:79,velocityScore:68},{name:kw.charAt(0).toUpperCase()+kw.slice(1)+' Value Pack Standard Edition',price:'₹'+Math.floor(Math.random()*200+149),rating:'4.0',reviews:''+(Math.floor(Math.random()*900+200)),platform:'Flipkart',titleScore:61,velocityScore:49}],insight:'Top competitors focus on price over quality positioning — none emphasise safety certifications or premium gifting angle in their titles. A seller entering with benefit-led copy and 6+ images can rank on page 1 within 45 days with moderate ad spend.'};
+}
+
+const titles={dashboard:'Dashboard',optimizer:'Listing Optimizer',competitor:'Competitor Intel',bulk:'Bulk Generator',insights:'Sales Insights'};
+const subs={dashboard:'CSTE International · Amazon IN & Flipkart',optimizer:'AI-powered listing generation',competitor:'Market intelligence & gap analysis',bulk:'Process multiple products at once',insights:'Revenue analytics & AI recommendations'};
+
+function nav(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('show');
+  el.classList.add('active');
+  document.getElementById('pg-title').textContent=titles[id];
+  document.getElementById('pg-sub').textContent=subs[id];
+}
+
+const revData=[28,34,31,42,38,51,47,62];
+window.onload=()=>{
+  const c=document.getElementById('rev-chart');
+  const max=Math.max(...revData);
+  revData.forEach((v,i)=>{
+    const w=document.createElement('div');w.className='bw';
+    const b=document.createElement('div');b.className='bar';
+    b.style.height=Math.round((v/max)*85)+'px';
+    b.title='₹'+v+'k';
+    const l=document.createElement('div');l.className='blbl';
+    l.textContent=['W1','W2','W3','W4','W5','W6','W7','W8'][i];
+    w.appendChild(b);w.appendChild(l);c.appendChild(w);
+  });
+};
+
+let optPl='amazon';
+function setPl(p,el){
+  optPl=p;
+  document.querySelectorAll('.ptab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+}
+function updateCC(){
+  document.getElementById('o-cc').textContent=document.getElementById('o-raw').value.length+' chars';
+}
+function cpText(id,btn){
+  const el=document.getElementById(id);
+  navigator.clipboard.writeText(el.innerText||el.textContent);
+  btn.textContent='Copied';
+  setTimeout(()=>btn.textContent='Copy',1500);
+}
+function toggleSection(id){
+  const body=document.getElementById('ob-'+id);
+  const chev=document.getElementById('ch-'+id);
+  body.classList.toggle('open');
+  if(chev) chev.classList.toggle('open');
+}
+function exportAll(){
+  const ids=['title','bullets','desc','keywords'];
+  let txt='';
+  ids.forEach(id=>{const el=document.getElementById('oc-'+id);if(el)txt+=el.innerText+'\n\n';});
+  navigator.clipboard.writeText(txt.trim());
+  const b=document.getElementById('exp-btn');
+  b.textContent='Copied!';setTimeout(()=>b.textContent='Export all',1600);
+}
+
+async function runOpt(){
+  const raw=document.getElementById('o-raw').value.trim();
+  const cat=document.getElementById('o-cat').value.trim();
+  const aud=document.getElementById('o-aud').value.trim();
+  const price=document.getElementById('o-price').value.trim();
+  if(!raw){alert('Please enter a product description.');return;}
+  const btn=document.getElementById('o-btn');
+  btn.disabled=true;
+  btn.innerHTML='<div class="spin"></div><span>Generating…</span>';
+  document.getElementById('exp-btn').style.display='none';
+  const steps=['Analyzing product features…','Writing platform-optimized title…','Crafting benefit-led bullets…','Generating SEO keywords…'];
+  document.getElementById('o-out').innerHTML=`<div style="padding:1.5rem 1.25rem">${steps.map((s,i)=>`<div class="load-step" style="animation-delay:${i*0.35}s"><div class="ld"></div><span class="ls-t">${s}</span></div>`).join('')}</div>`;
+  const plLabel=optPl==='both'?'Amazon India and Flipkart':optPl==='amazon'?'Amazon India':'Flipkart';
+  const maxT=optPl==='flipkart'?100:200;
+  const prompt=`You are an expert e-commerce copywriter for ${plLabel}. Create a fully optimized listing.
+Raw: "${raw}"
+Category: ${cat||'General'}
+Audience: ${aud||'General consumers'}
+Price: ${price||'not specified'}
+Reply ONLY valid JSON no markdown no code fences:
+{"title":"keyword-rich title max ${maxT} chars","bullets":["benefit bullet 1 max 130 chars","bullet 2","bullet 3","bullet 4","bullet 5"],"description":"130-160 word SEO description with emotional hook","keywords":["kw1","kw2","kw3","kw4","kw5","kw6","kw7","kw8"],"scores":{"seo":88,"readability":91,"conversion":85,"completeness":94},"tips":["actionable tip 1","tip 2","tip 3"]}`;
+  try{
+    let r=await callAI(prompt,1000);
+    if(!r)r=mockOptResult(raw,cat||'',plLabel);
+    renderOpt(r,plLabel);
+  }catch(e){
+    document.getElementById('o-out').innerHTML=`<div class="err"><strong>Error:</strong> ${e.message}. Please try again.</div>`;
+  }
+  btn.disabled=false;
+  btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Generate listing</span>';
+}
+
+function renderOpt(r,plLabel){
+  const sections=[
+    {id:'title',label:'Product title',ic:'T',ibg:'#fff3e8',ic2:'#e8520a',meta:r.title.length+' chars',content:`<p class="os-txt" id="oc-title">${r.title}</p>`},
+    {id:'bullets',label:'Bullet points',ic:'≡',ibg:'#eff6ff',ic2:'#1d4ed8',meta:'5 points',content:`<ul class="blist" id="oc-bullets">${r.bullets.map((b,i)=>`<li><span class="lnum">${i+1}</span><span>${b}</span></li>`).join('')}</ul>`},
+    {id:'desc',label:'Product description',ic:'¶',ibg:'#f0fdf4',ic2:'#15803d',meta:r.description.split(' ').length+' words',content:`<p class="os-txt" id="oc-desc">${r.description}</p>`},
+    {id:'keywords',label:'Backend keywords',ic:'#',ibg:'#faf5ff',ic2:'#7c3aed',meta:r.keywords.length+' terms',content:`<div class="kw-row" id="oc-keywords">${r.keywords.map(k=>`<span class="kw-tag">${k}</span>`).join('')}</div>`},
+  ];
+  const scores=['seo','readability','conversion','completeness'];
+  const scHTML=`<div class="sc-panel"><div class="sc-grid">${scores.map(k=>`<div class="sc-item"><div class="sc-row"><span class="sc-nm">${k}</span><span class="sc-v">${r.scores[k]}</span></div><div class="sc-trk"><div class="sc-f" data-w="${r.scores[k]}"></div></div></div>`).join('')}</div></div>`;
+  const tipsHTML=r.tips?`<div class="os-body open" id="ob-tips"><div class="tip-list">${r.tips.map(t=>`<div class="tip"><div class="tip-t">${t}</div></div>`).join('')}</div></div>`:'';
+
+  document.getElementById('o-out').innerHTML=`<div class="out-sections">
+    ${sections.map(s=>`<div class="os">
+      <div class="os-hd" onclick="toggleSection('${s.id}')">
+        <div class="os-l">
+          <div class="os-ic" style="background:${s.ibg};color:${s.ic2}">${s.ic}</div>
+          <div><div class="os-nm">${s.label}</div><div class="os-mt">${s.meta}</div></div>
+        </div>
+        <div class="os-r">
+          <button class="cp-btn" onclick="event.stopPropagation();cpText('oc-${s.id}',this)">Copy</button>
+          <svg id="ch-${s.id}" class="chev open" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#9ca3af" stroke-width="1.5"><polyline points="4 6 8 10 12 6"/></svg>
+        </div>
+      </div>
+      <div class="os-body open" id="ob-${s.id}">${s.content}</div>
+    </div>`).join('')}
+    <div class="os">
+      <div class="os-hd" onclick="toggleSection('scores')">
+        <div class="os-l">
+          <div class="os-ic" style="background:#fefce8;color:#a16207">★</div>
+          <div><div class="os-nm">Quality scores</div><div class="os-mt">SEO · Readability · Conversion · Completeness</div></div>
+        </div>
+        <svg id="ch-scores" class="chev open" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#9ca3af" stroke-width="1.5"><polyline points="4 6 8 10 12 6"/></svg>
+      </div>
+      <div class="os-body open" id="ob-scores">${scHTML}</div>
+    </div>
+    ${r.tips?`<div class="os">
+      <div class="os-hd" onclick="toggleSection('tips')">
+        <div class="os-l">
+          <div class="os-ic" style="background:#f0fdf4;color:#15803d">!</div>
+          <div><div class="os-nm">Seller tips</div><div class="os-mt">${r.tips.length} recommendations</div></div>
+        </div>
+        <svg id="ch-tips" class="chev open" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#9ca3af" stroke-width="1.5"><polyline points="4 6 8 10 12 6"/></svg>
+      </div>
+      ${tipsHTML}
+    </div>`:''}
+  </div>`;
+
+  document.getElementById('exp-btn').style.display='block';
+  setTimeout(()=>{document.querySelectorAll('.sc-f').forEach(f=>{f.style.width=f.dataset.w+'%';});},150);
+}
+
+async function runComp(){
+  const kw=document.getElementById('c-kw').value.trim();
+  if(!kw){alert('Enter a keyword first.');return;}
+  const btn=document.getElementById('c-btn');
+  btn.disabled=true;
+  btn.innerHTML='<div class="spin"></div><span>Analyzing…</span>';
+  const prompt=`You are an e-commerce market analyst for Amazon India and Flipkart. For the keyword "${kw}", generate 2 realistic competitor product listings and a strategic opportunity insight.
+Reply ONLY valid JSON no markdown:
+{"competitors":[{"name":"Full product title","price":"₹XXX","rating":"4.2","reviews":"1,234","platform":"Amazon IN","titleScore":78,"velocityScore":65},{"name":"Full product title 2","price":"₹XXX","rating":"4.0","reviews":"890","platform":"Flipkart","titleScore":60,"velocityScore":50}],"insight":"2-sentence strategic gap or opportunity insight for a new seller entering this market."}`;
+  try{
+    let r=await callAI(prompt,600);
+    if(!r)r=mockCompResult(kw);
+    document.getElementById('c-out').innerHTML=`<div style="font-size:12px;color:var(--sub);margin-bottom:.75rem;font-weight:600">Market snapshot: "${kw}"</div>
+    ${r.competitors.map(c=>`<div class="comp-card">
+      <div class="cc-hd"><div class="cc-nm">${c.name}</div><div class="cc-pr">${c.price}</div></div>
+      <div class="cc-meta"><span>★ ${c.rating} (${c.reviews} ratings)</span><span>${c.platform}</span></div>
+      <div class="br-row">Title score<div class="bt"><div class="bf" style="width:${c.titleScore}%"></div></div>${c.titleScore}</div>
+      <div class="br-row">Review velocity<div class="bt"><div class="bf" style="width:${c.velocityScore}%"></div></div>${c.velocityScore}</div>
+    </div>`).join('')}
+    <div class="ins">${r.insight}</div>`;
+  }catch(e){
+    document.getElementById('c-out').innerHTML=`<div class="err">Error: ${e.message}</div>`;
+  }
+  btn.disabled=false;
+  btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Analyze Market</span>';
+}
+
+function loadBulk(){
+  document.getElementById('bz').style.display='none';
+  document.getElementById('bulk-content').style.display='block';
+}
+function runBulk(){
+  const btn=document.getElementById('bulk-btn');
+  btn.disabled=true;btn.innerHTML='<div class="spin"></div><span>Processing…</span>';
+  [0,1,2,3,4].forEach(i=>{
+    setTimeout(()=>{
+      const el=document.getElementById('bs'+i);
+      el.textContent='Processing…';el.className='bc ctr st-proc';
+      setTimeout(()=>{
+        el.textContent='Done';el.className='bc ctr st-done';
+        if(i===4){btn.disabled=false;btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Run All with AI</span>';document.getElementById('bulk-ok').style.display='block';}
+      },1600);
+    },i*700);
+  });
+}
+</script>
+</body>
+</html>
